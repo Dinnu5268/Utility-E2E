@@ -1,0 +1,23 @@
+resources:
+  jobs:
+    Bronze_To_Silver_Load:
+      name: Bronze_To_Silver_Load
+      schedule:
+        quartz_cron_expression: 44 0 16 * * ?
+        timezone_id: Asia/Calcutta
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: Bronze_Silver_Load
+          notebook_task:
+            notebook_path: ../src/Raw_Files/NB_02_Run_Bronze_Silver.py
+            base_parameters:
+              execute_load: "true"
+              source_mode: POC_TABLE
+              allow_full_refresh: "true"
+            source: WORKSPACE
+          max_retries: 1
+          min_retry_interval_millis: 3600000
+          disable_auto_optimization: false
+      queue:
+        enabled: true
+      performance_target: PERFORMANCE_OPTIMIZED
