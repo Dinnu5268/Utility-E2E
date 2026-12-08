@@ -1,0 +1,25 @@
+resources:
+  jobs:
+    bronze_silver_validation:
+      name: POC_Bronze_Silver_Validation
+
+      max_concurrent_runs: 1
+
+      tasks:
+        - task_key: Validate_Bronze_Silver
+
+          notebook_task:
+            notebook_path: ../../src/Raw_Files/NB_03_Validate_Bronze_Silver.py
+            source: WORKSPACE
+
+            base_parameters:
+              catalog: ${var.catalog}
+              schema_prefix: ${var.schema_prefix}
+              source_schema: ${var.source_schema}
+
+          max_retries: 0
+
+      queue:
+        enabled: true
+
+      performance_target: PERFORMANCE_OPTIMIZED

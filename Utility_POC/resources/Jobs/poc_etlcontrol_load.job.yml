@@ -1,0 +1,43 @@
+resources:
+  jobs:
+    poc_etlcontrol_load:
+      name: POC_ETLControl_Load
+
+      max_concurrent_runs: 1
+
+      tasks:
+        - task_key: Import_ETLControl
+
+          notebook_task:
+            notebook_path: ../../src/Raw_Files/NB_Import_ETLControl.py
+            source: WORKSPACE
+
+            base_parameters:
+              catalog: ${var.catalog}
+              schema_prefix: ${var.schema_prefix}
+              source_schema: ${var.source_schema}
+
+              control_table: ${var.catalog}.${var.schema_prefix}_control.ETLControl
+
+              audit_table: ${var.catalog}.${var.schema_prefix}_control.ConfigUploadAudit
+
+              change_audit_table: ${var.catalog}.${var.schema_prefix}_control.ConfigChangeAudit
+
+              config_base_path: ${var.config_base_path}
+
+              publish: "false"
+
+          max_retries: 0
+
+      queue:
+        enabled: true
+
+      performance_target: PERFORMANCE_OPTIMIZED
+
+      trigger:
+        file_arrival:
+          min_time_between_triggers_seconds: 60
+          url: ${var.config_base_path}/incoming/
+          wait_after_last_change_seconds: 60
+
+        pause_status: PAUSED

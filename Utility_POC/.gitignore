@@ -1,9 +1,41 @@
+# Databricks local configuration
 .databricks/
+.databrickscfg
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Testing and code quality
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
 build/
 dist/
-__pycache__/
-*.egg-info
-.venv/
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Temporary files
+*.log
+*.tmp
+~$*
+.ipynb_checkpoints/
+
+# Scratch and exploration files
 scratch/**
 !scratch/README.md
 **/explorations/**
