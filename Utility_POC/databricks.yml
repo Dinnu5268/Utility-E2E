@@ -101,6 +101,10 @@ targets:
       source_schema: poc_source
       config_base_path: /Volumes/workspace/poc_source/landing/config/dev
 
+    permissions:
+      - user_name: dinesh.puvvala.dp@gmail.com
+        level: CAN_MANAGE
+
 
   # ==========================================================
   # TEST - System Integration Testing / UAT
