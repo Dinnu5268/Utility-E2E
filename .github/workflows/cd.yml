@@ -1,0 +1,95 @@
+name: Utility POC - Continuous Deployment
+
+# ============================================================
+# Reusable Workflow Configuration
+# ============================================================
+
+on:
+  workflow_call:
+    secrets:
+      DATABRICKS_HOST:
+        required: true
+      DATABRICKS_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+# Prevent simultaneous DEV deployments
+concurrency:
+  group: utility-poc-dev-deployment
+  cancel-in-progress: false
+
+jobs:
+
+  deploy-dev:
+
+    name: Deploy Utility POC to DEV
+
+    if: github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: Utility_POC
+
+    steps:
+
+      # Step 1: Checkout approved code
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # Step 2: Install Databricks CLI
+      - name: Setup Databricks CLI
+        uses: databricks/setup-cli@main
+        with:
+          version: '1.28.0'
+
+      # Step 3: Authenticate and deploy
+      - name: Deploy Databricks DEV Bundle
+
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_AUTH_TYPE: pat
+
+        run: |
+          echo "Verifying authentication..."
+          databricks current-user me > /dev/null
+
+          echo "Validating bundle..."
+          databricks bundle validate -t dev
+
+          echo "Generating deployment plan..."
+          databricks bundle plan -t dev | tee deployment-plan.txt
+
+          # Block unexpected resource deletions
+          if ! grep -Eq 'Plan:.*[ ,]0 to delete([,[:space:]]|$)' deployment-plan.txt; then
+            echo "Deployment blocked: Review deployment plan."
+            exit 1
+          fi
+
+          echo "Deploying DEV bundle..."
+          databricks bundle deploy -t dev --fail-on-active-runs
+
+      # Step 4: Execute existing data validation job
+      - name: Post Deployment Data Validation
+
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_AUTH_TYPE: pat
+
+        run: |
+          databricks bundle run bronze_silver_validation -t dev
+
+      # Step 5: Deployment summary
+      - name: Deployment Summary
+        run: |
+          echo "DEV bundle deployed successfully"
+          echo "Post-deployment data validation passed"
+          echo "Continuous Deployment completed successfully"

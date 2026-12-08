@@ -102,3 +102,17 @@ jobs:
           echo "YAML syntax validation passed"
           echo "ETL unit tests passed"
           echo "Continuous Integration completed successfully"
+          
+  deploy-dev:
+
+    name: Continuous Deployment - DEV
+
+    needs: validate-code
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    uses: ./.github/workflows/cd.yml
+
+    secrets:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
