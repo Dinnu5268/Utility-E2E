@@ -109,7 +109,10 @@ jobs:
 
     needs: validate-code
 
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: |
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      vars.ENABLE_CD == 'true'
 
     uses: ./.github/workflows/cd.yml
 

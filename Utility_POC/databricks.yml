@@ -1,5 +1,5 @@
 # ============================================================
-# Bundle Configuration
+# Bundle Configuration --Testing
 # ============================================================
 
 bundle:
@@ -147,7 +147,7 @@ targets:
 
     presets:
       name_prefix: "PROD_"
-      trigger_pause_status: PAUSED
+      trigger_pause_status: UNPAUSED
 
       tags:
         team: "data-engineering"
