@@ -31,14 +31,65 @@ import re
 import uuid
 
 
-CONTROL = "workspace.poc_control.ETLControl"
-PIPELINE_AUDIT = "workspace.poc_control.PipelineRunAudit"
-TABLE_AUDIT = "workspace.poc_control.TableLoadAudit"
-DQ_AUDIT = "workspace.poc_control.DataQualityAudit"
-DDL_AUDIT = "workspace.poc_control.TableDDLLog"
-ALLOWED_TARGET_SCHEMAS = {"poc_bronze": "BRONZE", "poc_silver": "SILVER"}
+# ============================================================
+# Environment Configuration
+# ============================================================
+
 IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z_0-9]*$")
 
+
+def configure_environment(
+    catalog_value,
+    schema_prefix_value,
+    source_schema_value
+):
+
+    global catalog, schema_prefix, source_schema
+    global control_schema, bronze_schema, silver_schema
+    global CONTROL, PIPELINE_AUDIT, TABLE_AUDIT
+    global DQ_AUDIT, DDL_AUDIT
+    global ALLOWED_TARGET_SCHEMAS
+
+    catalog = catalog_value.strip()
+    schema_prefix = schema_prefix_value.strip()
+    source_schema = source_schema_value.strip()
+
+    # Validate environment identifiers
+    for value in (catalog, schema_prefix, source_schema):
+
+        if not IDENTIFIER.fullmatch(value):
+            raise ValueError(
+                f"Invalid environment identifier: {value!r}"
+            )
+
+    # Resolve environment-specific schemas
+    control_schema = f"{schema_prefix}_control"
+    bronze_schema = f"{schema_prefix}_bronze"
+    silver_schema = f"{schema_prefix}_silver"
+
+    # Resolve control and audit tables
+    CONTROL = f"{catalog}.{control_schema}.ETLControl"
+
+    PIPELINE_AUDIT = (
+        f"{catalog}.{control_schema}.PipelineRunAudit"
+    )
+
+    TABLE_AUDIT = (
+        f"{catalog}.{control_schema}.TableLoadAudit"
+    )
+
+    DQ_AUDIT = (
+        f"{catalog}.{control_schema}.DataQualityAudit"
+    )
+
+    DDL_AUDIT = (
+        f"{catalog}.{control_schema}.TableDDLLog"
+    )
+
+    ALLOWED_TARGET_SCHEMAS = {
+        bronze_schema.lower(): "BRONZE",
+        silver_schema.lower(): "SILVER"
+    }
 
 def parse_bool(value: str) -> bool:
     val = str(value).strip().lower()
@@ -49,13 +100,25 @@ def parse_bool(value: str) -> bool:
 
 def quoted_table(name: str, layer: str | None = None) -> str:
     parts = name.split(".")
-    if len(parts) != 3 or not all(IDENTIFIER.fullmatch(p) for p in parts):
+    # Validate the three-part table identifier
+    if len(parts) != 3 or not all(
+        IDENTIFIER.fullmatch(p) for p in parts
+    ):
         raise ValueError(f"Unsafe three-part table name: {name!r}")
-    if layer is not None:
-        if parts[0].lower() != "workspace" or ALLOWED_TARGET_SCHEMAS.get(parts[1].lower()) != layer:
-            raise ValueError(f"{layer} target must be in workspace.poc_{layer.lower()}: {name}")
-    return ".".join(f"`{part}`" for part in parts)
 
+    # Validate the environment-specific catalog and schema
+    if layer is not None:
+        layer = layer.upper()
+        expected_schema = f"{schema_prefix}_{layer.lower()}"
+        if (
+            parts[0].lower() != catalog.lower()
+            or ALLOWED_TARGET_SCHEMAS.get(parts[1].lower()) != layer
+        ):
+            raise ValueError(
+                f"{layer} table must be in "
+                f"{catalog}.{expected_schema}: {name}"
+            )
+    return ".".join(f"`{part}`" for part in parts)
 
 def dependency_ids(row: dict) -> set[int]:
     raw = row.get("DependencyConfigIDs") or ""
@@ -144,8 +207,23 @@ def read_bronze_source(spark, row: dict, source_mode: str):
     if source_mode == "POC_TABLE":
         source = options.get("CurrentPOCTable", "").strip()
         if not source:
-            raise ValueError(f"Missing CurrentPOCTable for {row['ConfigKey']}")
-        return spark.table(quoted_table(source)), source
+            raise ValueError(
+                f"Missing CurrentPOCTable for {row['ConfigKey']}"
+            )
+        # Validate the table identifier
+        validated_source = quoted_table(source)
+        source_catalog, source_schema_name, source_table = source.split(".")
+
+        # Restrict reads to the configured source environment
+        if (
+            source_catalog.lower() != catalog.lower()
+            or source_schema_name.lower() != source_schema.lower()
+        ):
+            raise ValueError(
+                f"Source table must be in "
+                f"{catalog}.{source_schema}: {source}"
+            )
+        return spark.table(validated_source), source
 
     if source_type == "FILE":
         fmt = str(options.get("FileFormat", "")).lower()
@@ -424,38 +502,46 @@ def notebook_parameters():
 
 
 if __name__ == "__main__":
-    execute_load, source_mode, allow_full_refresh = notebook_parameters()
-    print(f"Resolved parameters: execute_load={execute_load}, "
-          f"source_mode={source_mode}, allow_full_refresh={allow_full_refresh}")
-    if "spark" not in globals():
-        raise RuntimeError("This notebook must run on a Databricks Spark session")
-    run_pipeline(
-        spark, execute_load=execute_load, source_mode=source_mode,
-        allow_full_refresh=allow_full_refresh,
+
+    # Environment parameters
+    dbutils.widgets.text("catalog", "")
+    dbutils.widgets.text("schema_prefix", "")
+    dbutils.widgets.text("source_schema", "")
+
+    # Initialize environment
+    configure_environment(
+        dbutils.widgets.get("catalog"),
+        dbutils.widgets.get("schema_prefix"),
+        dbutils.widgets.get("source_schema")
     )
 
-# COMMAND ----------
+    # Retrieve execution parameters
+    execute_load, source_mode, allow_full_refresh = (
+        notebook_parameters()
+    )
 
-# MAGIC %sql
-# MAGIC
-# MAGIC SELECT
-# MAGIC     *
-# MAGIC FROM workspace.poc_control.PipelineRunAudit
-# MAGIC ORDER BY StartTime DESC;
+    print(
+        f"Environment: {schema_prefix} | "
+        f"Catalog: {catalog}"
+    )
 
-# COMMAND ----------
+    print(
+        f"Resolved parameters: "
+        f"execute_load={execute_load}, "
+        f"source_mode={source_mode}, "
+        f"allow_full_refresh={allow_full_refresh}"
+    )
 
-# MAGIC %sql
-# MAGIC
-# MAGIC SELECT
-# MAGIC     C.ConfigKey,
-# MAGIC     A.RowsRead,
-# MAGIC     A.RowsInserted,
-# MAGIC     A.LoadStatus
-# MAGIC FROM workspace.poc_control.TableLoadAudit A
-# MAGIC INNER JOIN workspace.poc_control.ETLControl C
-# MAGIC     ON A.SourceConfigID = C.ConfigID
-# MAGIC ORDER BY A.StartTime DESC;
+    if "spark" not in globals():
+        raise RuntimeError(
+            "This notebook must run on a Databricks Spark session"
+        )
 
-# COMMAND ----------
+    run_pipeline(
+        spark,
+        execute_load=execute_load,
+        source_mode=source_mode,
+        allow_full_refresh=allow_full_refresh
+    )
+
 

@@ -1,0 +1,104 @@
+name: Utility POC - Continuous Integration
+
+# ============================================================
+# Workflow Triggers
+# ============================================================
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+# ============================================================
+# Repository Permissions
+# ============================================================
+
+permissions:
+  contents: read
+
+# ============================================================
+# CI Jobs
+# ============================================================
+
+jobs:
+
+  validate-code:
+
+    name: Validate Utility POC
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    defaults:
+      run:
+        working-directory: Utility_POC
+
+    steps:
+
+      # Step 1: Download repository code
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      # Step 2: Configure Python
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      # Step 3: Install required dependencies
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest==9.2.0 openpyxl pyyaml
+
+      # Step 4: Validate Python syntax
+      - name: Python Syntax Validation
+        run: |
+          python -m compileall -q src tests
+
+      # Step 5: Validate Bundle YAML syntax
+      - name: YAML Syntax Validation
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          files = [Path("databricks.yml")]
+
+          files.extend(Path("resources").rglob("*.yml"))
+          files.extend(Path("resources").rglob("*.yaml"))
+
+          for file in files:
+              with file.open(encoding="utf-8") as stream:
+                  config = yaml.safe_load(stream)
+
+              if not isinstance(config, dict):
+                  raise ValueError(f"Invalid configuration: {file}")
+
+              print(f"PASS: {file}")
+
+          print(f"Validated {len(files)} YAML files")
+          PY
+
+      # Step 6: Execute existing unit tests
+      - name: Execute ETL Unit Tests
+        run: |
+          python -m pytest \
+            tests/test_environment.py \
+            tests/test_metadata.py \
+            tests/test_dependencies.py \
+            --noconftest -v
+
+      # Step 7: Successful CI execution
+      - name: CI Validation Summary
+        run: |
+          echo "Python syntax validation passed"
+          echo "YAML syntax validation passed"
+          echo "ETL unit tests passed"
+          echo "Continuous Integration completed successfully"
