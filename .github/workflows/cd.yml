@@ -1,34 +1,35 @@
 name: Utility POC - Continuous Deployment
 
 # ============================================================
-# Workflow Triggers
+# Reusable Workflow Configuration
 # ============================================================
 
 on:
-  push:
-    branches:
-      - 'feature/continuous-deployment'
-
-  workflow_dispatch:
-
-# ============================================================
-# Repository Permissions
-# ============================================================
+  workflow_call:
+    secrets:
+      DATABRICKS_HOST:
+        required: true
+      DATABRICKS_TOKEN:
+        required: true
 
 permissions:
   contents: read
 
-# ============================================================
-# CD Jobs
-# ============================================================
+# Prevent simultaneous DEV deployments
+concurrency:
+  group: utility-poc-dev-deployment
+  cancel-in-progress: false
 
 jobs:
 
-  validate-deployment:
+  deploy-dev:
 
-    name: Validate Databricks DEV Deployment
+    name: Deploy Utility POC to DEV
+
+    if: github.ref == 'refs/heads/main'
+
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     defaults:
       run:
@@ -36,7 +37,7 @@ jobs:
 
     steps:
 
-      # Step 1: Download repository code
+      # Step 1: Checkout approved code
       - name: Checkout Repository
         uses: actions/checkout@v6
         with:
@@ -48,12 +49,8 @@ jobs:
         with:
           version: '1.28.0'
 
-      # Step 3: Verify CLI version
-      - name: Verify Databricks CLI
-        run: databricks version
-
-      # Step 4: Authenticate and validate deployment
-      - name: Authenticate and Validate DEV Bundle
+      # Step 3: Authenticate and deploy
+      - name: Deploy Databricks DEV Bundle
 
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
@@ -61,24 +58,38 @@ jobs:
           DATABRICKS_AUTH_TYPE: pat
 
         run: |
-          echo "Checking Databricks authentication..."
-
+          echo "Verifying authentication..."
           databricks current-user me > /dev/null
 
-          echo "Authentication successful"
-
-          echo "Validating DEV bundle..."
-
+          echo "Validating bundle..."
           databricks bundle validate -t dev
 
-          echo "Generating DEV deployment plan..."
+          echo "Generating deployment plan..."
+          databricks bundle plan -t dev | tee deployment-plan.txt
 
-          databricks bundle plan -t dev
+          # Block unexpected resource deletions
+          if ! grep -Eq 'Plan:.*[ ,]0 to delete([,[:space:]]|$)' deployment-plan.txt; then
+            echo "Deployment blocked: Review deployment plan."
+            exit 1
+          fi
 
-      # Step 5: Execution Summary
-      - name: CD Validation Summary
+          echo "Deploying DEV bundle..."
+          databricks bundle deploy -t dev --fail-on-active-runs
+
+      # Step 4: Execute existing data validation job
+      - name: Post Deployment Data Validation
+
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+          DATABRICKS_AUTH_TYPE: pat
+
         run: |
-          echo "Databricks authentication passed"
-          echo "DEV bundle validation passed"
-          echo "DEV deployment plan generated"
-          echo "No resources deployed"
+          databricks bundle run bronze_silver_validation -t dev
+
+      # Step 5: Deployment summary
+      - name: Deployment Summary
+        run: |
+          echo "DEV bundle deployed successfully"
+          echo "Post-deployment data validation passed"
+          echo "Continuous Deployment completed successfully"
