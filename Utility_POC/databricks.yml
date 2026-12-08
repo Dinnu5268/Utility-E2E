@@ -1,3 +1,7 @@
+# ============================================================
+# Bundle Configuration
+# ============================================================
+
 bundle:
   name: Utility_POC
   uuid: 85d5771d-fef4-421a-8551-494006643b00
@@ -5,7 +9,16 @@ bundle:
 include:
   - resources/**/*.yml
 
+
+# ============================================================
+# Variable Definitions
+# ============================================================
+
 variables:
+
+  environment:
+    description: Deployment environment name
+
   catalog:
     description: Unity Catalog name
 
@@ -21,43 +34,133 @@ variables:
   config_base_path:
     description: Configuration file processing location
 
+
+# ============================================================
+# Deployment Targets
+# ============================================================
+
 targets:
 
-  dev:
-    mode: development
+  # ==========================================================
+  # LOCAL - Individual Developer Environment
+  # ==========================================================
+
+  local:
+
     default: true
+    mode: development
+
+    presets:
+      trigger_pause_status: PAUSED
+
+      tags:
+        team: "data-engineering"
+        project: "utilities-poc"
+        environment: "local"
 
     workspace:
       host: https://dbc-b7037a46-9deb.cloud.databricks.com
 
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+
     variables:
+      environment: local
+      catalog: workspace
+      schema: local_${workspace.current_user.short_name}
+      schema_prefix: local_${workspace.current_user.short_name}
+      source_schema: poc_source
+      config_base_path: /Volumes/workspace/poc_source/landing/config/local/${workspace.current_user.short_name}
+
+
+  # ==========================================================
+  # DEV - Shared Integration Environment
+  # ==========================================================
+
+  dev:
+
+    presets:
+      name_prefix: "DEV_"
+      trigger_pause_status: PAUSED
+
+      tags:
+        team: "data-engineering"
+        project: "utilities-poc"
+        environment: "dev"
+
+    workspace:
+      host: https://dbc-b7037a46-9deb.cloud.databricks.com
+
+      # Preserve the existing DEV deployment state
+      root_path: /Workspace/Users/dinesh.puvvala.dp@gmail.com/.bundle/${bundle.name}/${bundle.target}
+
+    variables:
+      environment: dev
       catalog: workspace
       schema: dev
       schema_prefix: dev
       source_schema: poc_source
       config_base_path: /Volumes/workspace/poc_source/landing/config/dev
 
+
+  # ==========================================================
+  # TEST - System Integration Testing / UAT
+  # ==========================================================
+
   test:
-    mode: development
+
+    mode: production
+
+    presets:
+      name_prefix: "TEST_"
+      trigger_pause_status: PAUSED
+
+      tags:
+        team: "data-engineering"
+        project: "utilities-poc"
+        environment: "test"
 
     workspace:
       host: https://dbc-b7037a46-9deb.cloud.databricks.com
 
+      root_path: /Workspace/Users/dinesh.puvvala.dp@gmail.com/.bundle/${bundle.name}/${bundle.target}
+
     variables:
+      environment: test
       catalog: workspace
       schema: test
       schema_prefix: test
       source_schema: poc_source
       config_base_path: /Volumes/workspace/poc_source/landing/config/test
 
+    permissions:
+      - user_name: dinesh.puvvala.dp@gmail.com
+        level: CAN_MANAGE
+
+
+  # ==========================================================
+  # PROD - Production Environment
+  # ==========================================================
+
   prod:
+
     mode: production
+
+    presets:
+      name_prefix: "PROD_"
+      trigger_pause_status: PAUSED
+
+      tags:
+        team: "data-engineering"
+        project: "utilities-poc"
+        environment: "prod"
 
     workspace:
       host: https://dbc-b7037a46-9deb.cloud.databricks.com
+
       root_path: /Workspace/Users/dinesh.puvvala.dp@gmail.com/.bundle/${bundle.name}/${bundle.target}
 
     variables:
+      environment: prod
       catalog: workspace
       schema: prod
       schema_prefix: prod
