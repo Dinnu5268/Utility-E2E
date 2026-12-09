@@ -20,8 +20,10 @@ variables:
     description: Deployment environment name
 
   notification_email:
-    description: Email recipient for job failure notifications
-    default: ${workspace.current_user.userName}
+    description: Email recipients for job failure notifications
+    type: complex
+    default:
+      - dinesh.puvvala.dp@gmail.com
 
   catalog:
     description: Unity Catalog name
@@ -70,7 +72,9 @@ targets:
     variables:
       environment: local
       catalog: workspace
-      notification_email: dinesh.puvvala.dp@gmail.com
+      notification_email: 
+        - dinesh.puvvala.dp@gmail.com
+        - dinesh.puvvala@cognine.com
       schema: local_${workspace.current_user.short_name}
       schema_prefix: dev
       source_schema: poc_source
@@ -101,7 +105,9 @@ targets:
     variables:
       environment: dev
       catalog: workspace
-      notification_email: dinesh.puvvala.dp@gmail.com
+      notification_email: 
+        - dinesh.puvvala.dp@gmail.com
+        - dinesh.puvvala@cognine.com
       schema: dev
       schema_prefix: dev
       source_schema: poc_source
@@ -137,6 +143,9 @@ targets:
     variables:
       environment: test
       catalog: workspace
+      notification_email: 
+        - dinesh.puvvala.dp@gmail.com
+        - dinesh.puvvala@cognine.com
       schema: test
       schema_prefix: test
       source_schema: poc_source
@@ -172,6 +181,9 @@ targets:
     variables:
       environment: prod
       catalog: workspace
+      notification_email: 
+        - dinesh.puvvala.dp@gmail.com
+        - dinesh.puvvala@cognine.com
       schema: prod
       schema_prefix: prod
       source_schema: poc_source
