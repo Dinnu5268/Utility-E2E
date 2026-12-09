@@ -1,0 +1,34 @@
+resources:
+  jobs:
+    Silver_To_Gold_Load:
+      name: Silver_To_Gold_Load
+
+      max_concurrent_runs: 1
+
+      email_notifications:
+        on_failure: ${var.notification_email}
+
+      notification_settings:
+        no_alert_for_skipped_runs: true
+        no_alert_for_canceled_runs: true
+
+      tasks:
+        - task_key: Gold_Load
+
+          notebook_task:
+            notebook_path: ../../src/Raw_Files/NB_04_Run_Gold.py
+            source: WORKSPACE
+
+            base_parameters:
+              catalog: ${var.catalog}
+              schema_prefix: ${var.schema_prefix}
+              source_code_path: ${workspace.file_path}/src
+              execute_load: "false"
+
+          max_retries: 0
+          disable_auto_optimization: false
+
+      queue:
+        enabled: true
+
+      performance_target: PERFORMANCE_OPTIMIZED

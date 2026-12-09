@@ -137,3 +137,7 @@ for table_name, columns in audit_tables.items():
     )
 
 print("Environment initialization completed successfully.")
+
+# # COMMAND
+# # MAGIC %sql
+# # MAGIC Select * from WORKSPACE.DEV_BRONZE.REGION

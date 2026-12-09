@@ -75,6 +75,7 @@ targets:
       notification_email: 
         - dinesh.puvvala.dp@gmail.com
         - dinesh.puvvala@cognine.com
+        - suneetha2201@gmail.com
       schema: local_${workspace.current_user.short_name}
       schema_prefix: dev
       source_schema: poc_source
