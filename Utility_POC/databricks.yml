@@ -1,5 +1,5 @@
 # ============================================================
-# Bundle Configuration --Testing 001
+# Bundle Configuration --Testing 002
 # ============================================================
 
 bundle:
@@ -18,6 +18,12 @@ variables:
 
   environment:
     description: Deployment environment name
+
+  notification_email:
+    description: Email recipients for job failure notifications
+    type: complex
+    default:
+      - dinesh.puvvala.dp@gmail.com
 
   catalog:
     description: Unity Catalog name
@@ -66,10 +72,13 @@ targets:
     variables:
       environment: local
       catalog: workspace
+      notification_email: 
+        - dinesh.puvvala.dp@gmail.com
+        - dinesh.puvvala@cognine.com
       schema: local_${workspace.current_user.short_name}
-      schema_prefix: local_${workspace.current_user.short_name}
+      schema_prefix: dev
       source_schema: poc_source
-      config_base_path: /Volumes/workspace/poc_source/landing/config/local/${workspace.current_user.short_name}
+      config_base_path: /Volumes/workspace/poc_source/landing/config/dev #local/${workspace.current_user.short_name}
 
 
   # ==========================================================
@@ -96,10 +105,17 @@ targets:
     variables:
       environment: dev
       catalog: workspace
+      notification_email: 
+        - dinesh.puvvala.dp@gmail.com
+        - dinesh.puvvala@cognine.com
       schema: dev
       schema_prefix: dev
       source_schema: poc_source
       config_base_path: /Volumes/workspace/poc_source/landing/config/dev
+
+    # permissions:
+    #   - user_name: dinesh.puvvala.dp@gmail.com
+    #     level: CAN_MANAGE
 
 
   # ==========================================================
@@ -127,6 +143,9 @@ targets:
     variables:
       environment: test
       catalog: workspace
+      notification_email: 
+        - dinesh.puvvala.dp@gmail.com
+        - dinesh.puvvala@cognine.com
       schema: test
       schema_prefix: test
       source_schema: poc_source
@@ -162,6 +181,9 @@ targets:
     variables:
       environment: prod
       catalog: workspace
+      notification_email: 
+        - dinesh.puvvala.dp@gmail.com
+        - dinesh.puvvala@cognine.com
       schema: prod
       schema_prefix: prod
       source_schema: poc_source

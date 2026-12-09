@@ -10,6 +10,15 @@ resources:
         timezone_id: Asia/Calcutta
         pause_status: PAUSED
 
+      email_notifications:
+        on_failure:
+          - ${var.notification_email}
+
+      notification_settings:
+        no_alert_for_skipped_runs: true
+        no_alert_for_canceled_runs: true
+
+
       tasks:
         - task_key: Bronze_Silver_Load
 
