@@ -14,7 +14,8 @@ from .common.dimension_loader import (
 # =========================================================
 # Dimension-specific attributes
 # =========================================================
-
+BUSINESS_KEYS = ("RegionCode",)
+SURROGATE_KEY = "RegionKey"
 ATTRIBUTE_COLUMNS = [
     "RegionName",
     "RegionDescription",
@@ -129,16 +130,18 @@ def run(
     # 1. Validate dimension metadata
     # -----------------------------------------------------
 
-    if business_keys != ["RegionCode"]:
+    if tuple(business_keys) != BUSINESS_KEYS:
         raise ValueError(
-            f"Invalid DimRegion business keys: "
-            f"{business_keys}"
+            f"Invalid business key configuration for {target_table}. "
+            f"Expected: {list(BUSINESS_KEYS)!r}; "
+            f"Received: {business_keys!r}"
         )
 
-    if surrogate_key != "RegionKey":
+    if surrogate_key != SURROGATE_KEY:
         raise ValueError(
-            f"Invalid DimRegion surrogate key: "
-            f"{surrogate_key}"
+            f"Invalid surrogate key configuration for {target_table}. "
+            f"Expected: {SURROGATE_KEY!r}; "
+            f"Received: {surrogate_key!r}"
         )
 
     # -----------------------------------------------------

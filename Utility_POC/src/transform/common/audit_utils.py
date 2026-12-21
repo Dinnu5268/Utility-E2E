@@ -106,7 +106,7 @@ class GoldAudit:
 
     def finish_pipeline(self, status, error=None):
 
-        if status not in {"SUCCESS", "FAILED"}:
+        if status not in {"SUCCESS", "FAILED", "PARTIAL_SUCCESS", "SKIPPED"}:
 
             raise ValueError(
                 f"Invalid pipeline status: {status}"
@@ -175,6 +175,36 @@ class GoldAudit:
             }
         )
 
+    def log_skipped(self, task, reason):
+        """
+        Record a configuration skipped during pipeline planning.
+        No transformation or target write was attempted.
+        """
+
+        skipped_at = now_utc()
+
+        self.append(
+            self.load_table,
+            {
+                "TableLoadAuditID": str(uuid.uuid4()),
+                "RunID": self.run_id,
+                "SourceConfigID": int(task["ConfigID"]),
+                "LayerName": "GOLD",
+                "AttemptNumber": 0,
+                "LoadType": task["LoadType"],
+                "RowsRead": None,
+                "RowsInserted": None,
+                "RowsUpdated": None,
+                "RowsRejected": None,
+                "StartTime": None,
+                "EndTime": None,
+                "LoadStatus": "SKIPPED",
+                "WatermarkBefore": None,
+                "WatermarkAfter": None,
+                "ErrorMessage": error_message(reason),
+                "CreatedDate": skipped_at
+            }
+        )
     # =====================================================
     # Data quality audit
     # =====================================================

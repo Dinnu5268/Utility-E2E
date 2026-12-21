@@ -24,6 +24,7 @@ resources:
               schema_prefix: ${var.schema_prefix}
               source_code_path: ${workspace.file_path}/src
               execute_load: "false"
+              skip_unregistered: ${var.skip_unregistered}
 
           max_retries: 0
           disable_auto_optimization: false
