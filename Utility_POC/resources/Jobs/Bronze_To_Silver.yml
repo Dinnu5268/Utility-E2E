@@ -11,8 +11,7 @@ resources:
         pause_status: PAUSED
 
       email_notifications:
-        on_failure:
-          - ${var.notification_email}
+        on_failure: ${var.notification_email}
 
       notification_settings:
         no_alert_for_skipped_runs: true

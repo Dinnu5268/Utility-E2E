@@ -40,7 +40,9 @@ variables:
   config_base_path:
     description: Configuration file processing location
 
-
+  skip_unregistered:
+    description: Allow Gold pipeline to skip unregistered transformations
+    default: "false"
 # ============================================================
 # Deployment Targets
 # ============================================================
@@ -75,9 +77,11 @@ targets:
       notification_email: 
         - dinesh.puvvala.dp@gmail.com
         - dinesh.puvvala@cognine.com
+        - suneetha2201@gmail.com
       schema: local_${workspace.current_user.short_name}
       schema_prefix: dev
       source_schema: poc_source
+      skip_unregistered: "true"
       config_base_path: /Volumes/workspace/poc_source/landing/config/dev #local/${workspace.current_user.short_name}
 
 
@@ -112,6 +116,7 @@ targets:
       schema_prefix: dev
       source_schema: poc_source
       config_base_path: /Volumes/workspace/poc_source/landing/config/dev
+      skip_unregistered: "true"
 
     # permissions:
     #   - user_name: dinesh.puvvala.dp@gmail.com
@@ -150,6 +155,7 @@ targets:
       schema_prefix: test
       source_schema: poc_source
       config_base_path: /Volumes/workspace/poc_source/landing/config/test
+      skip_unregistered: "false"
 
     permissions:
       - user_name: dinesh.puvvala.dp@gmail.com
@@ -188,6 +194,7 @@ targets:
       schema_prefix: prod
       source_schema: poc_source
       config_base_path: /Volumes/workspace/poc_source/landing/config/prod
+      skip_unregistered: "false"
 
     permissions:
       - user_name: dinesh.puvvala.dp@gmail.com
