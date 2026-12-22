@@ -132,7 +132,7 @@ def register_transformations(source_code_path):
 
     sys.path.insert(0, str(source_path))
 
-    from transform import dim_region, dim_substation, dim_feeder, dim_network_device
+    from transform import dim_region, dim_substation, dim_feeder, dim_network_device, dim_customer
 
     return {
         "transform/dim_region": {
@@ -181,6 +181,15 @@ def register_transformations(source_code_path):
             "source_parameters": {
                 "source_table": ("SILVER", "NetworkDevice"),
                 "feeder_table": ("GOLD", "DimFeeder")
+            }
+        },
+        "transform/dim_customer": {
+            "handler": dim_customer.run,
+            "target_name": "DimCustomer",
+            "object_type": "DIM",
+            "scd_type": "2",
+            "source_parameters": {
+                "source_table": ("SILVER", "Customer")
             }
         }
     }
