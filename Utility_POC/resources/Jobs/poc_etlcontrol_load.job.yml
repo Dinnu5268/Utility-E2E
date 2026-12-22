@@ -47,4 +47,4 @@ resources:
           url: ${var.config_base_path}/incoming/
           wait_after_last_change_seconds: 60
 
-        pause_status: PAUSED
+        pause_status: UNPAUSED
